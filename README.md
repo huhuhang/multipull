@@ -12,7 +12,7 @@ Pull many Git repositories safely from one CLI.
 - Skips dirty worktrees by default.
 - Skips detached HEAD and branches without an upstream.
 - Shows a minimal single-line progress indicator in interactive terminals.
-- Shows one clear final table with repository, branch, upstream, and result.
+- Hides only `OK current` rows in the final table.
 - Optionally parks dirty work on a `multipull-backup/*` branch before switching to the default branch.
 
 ## Installation
@@ -69,7 +69,7 @@ For each discovered repository, `multipull`:
 3. Skips detached HEAD.
 4. Skips branches without an upstream.
 5. Runs `git pull --ff-only --prune`.
-6. Prints a final summary table.
+6. Omits the table when all repositories report `OK current`. The summary counts all repositories.
 
 ## Parking Local Work
 

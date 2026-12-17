@@ -199,7 +199,11 @@ export async function main(argv = process.argv): Promise<number> {
   });
   progress.finish();
 
-  console.log(renderTable(results));
+  const table = renderTable(results);
+  if (table) {
+    console.log(table);
+    console.log();
+  }
 
   const counts = {
     ok: results.filter((item) => item.category === "ok").length,
@@ -208,7 +212,6 @@ export async function main(argv = process.argv): Promise<number> {
     ready: results.filter((item) => item.category === "dry").length
   };
 
-  console.log();
   if (options.dryRun) {
     console.log(`Summary: ready ${counts.ready}, skipped ${counts.skipped}, failed ${counts.failed}.`);
   } else {

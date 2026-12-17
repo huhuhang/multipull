@@ -3,56 +3,53 @@ import { describe, expect, it } from "vitest";
 import { renderTable } from "../src/table.js";
 import type { RepoResult } from "../src/types.js";
 
-describe("renderTable", () => {
-  it("renders the expected table columns", () => {
-    const rows: RepoResult[] = [
-      {
-        repo: { path: "/tmp/repo", label: "repo" },
-        branch: "main",
-        upstream: "origin/main",
-        result: "OK current",
-        category: "ok"
-      }
-    ];
+function row(category: RepoResult["category"], result: string): RepoResult {
+  return {
+    repo: { path: "/tmp/repo", label: "repo" },
+    branch: "main",
+    upstream: "origin/main",
+    result,
+    category
+  };
+}
 
-    expect(renderTable(rows)).toContain("Repo");
-    expect(renderTable(rows)).toContain("Branch");
-    expect(renderTable(rows)).toContain("Upstream");
-    expect(renderTable(rows)).toContain("Result");
-    expect(renderTable(rows)).toContain("OK current");
+describe("renderTable", () => {
+  it("hides only OK current rows", () => {
+    const table = renderTable([
+      row("ok", "OK current"),
+      row("ok", "OK updated"),
+      row("ok", "OK updated (switched -> main)"),
+      row("dry", "READY pull"),
+      row("dry", "READY parked -> main"),
+      row("skip", "SKIP dirty"),
+      row("fail", "FAIL pull")
+    ], { color: false });
+
+    expect(table).toMatch(/Repo\s+Branch\s+Upstream\s+Result/);
+    expect(table).toMatch(/repo\s+main\s+origin\/main\s+OK updated/);
+    expect(table).toContain("OK updated (switched -> main)");
+    expect(table).toContain("READY pull");
+    expect(table).toContain("READY parked -> main");
+    expect(table).toContain("SKIP dirty");
+    expect(table).toContain("FAIL pull");
+    expect(table).not.toContain("OK current");
   });
 
-  it("can color only the structural and result cells", () => {
-    const rows: RepoResult[] = [
-      {
-        repo: { path: "/tmp/current", label: "current" },
-        branch: "main",
-        upstream: "origin/main",
-        result: "OK current",
-        category: "ok"
-      },
-      {
-        repo: { path: "/tmp/dirty", label: "dirty" },
-        branch: "main",
-        upstream: "-",
-        result: "SKIP dirty",
-        category: "skip"
-      },
-      {
-        repo: { path: "/tmp/fail", label: "fail" },
-        branch: "-",
-        upstream: "-",
-        result: "FAIL pull",
-        category: "fail"
-      }
-    ];
+  it("omits the entire table when all repositories are current", () => {
+    expect(renderTable([row("ok", "OK current"), row("ok", "OK current (parked -> main)")])).toBe("");
+  });
 
-    const table = renderTable(rows, { color: true });
+  it("colors only the structural and result cells", () => {
+    const table = renderTable(
+      [row("ok", "OK updated"), row("dry", "READY pull"), row("skip", "SKIP dirty"), row("fail", "FAIL pull")],
+      { color: true }
+    );
 
     expect(table).toContain("\u001b[1mRepo");
-    expect(table).toContain("\u001b[32mOK current");
+    expect(table).toContain("\u001b[32mOK updated");
+    expect(table).toContain("\u001b[36mREADY pull");
     expect(table).toContain("\u001b[33mSKIP dirty");
     expect(table).toContain("\u001b[31mFAIL pull");
-    expect(table).toMatch(/current\s+main\s+origin\/main/);
+    expect(table).toMatch(/repo\s+main\s+origin\/main/);
   });
 });

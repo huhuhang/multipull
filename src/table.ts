@@ -71,15 +71,20 @@ function resultStyle(category: ResultCategory): keyof typeof ansi | undefined {
 }
 
 export function renderTable(results: RepoResult[], options: RenderTableOptions = {}): string {
+  const visible = results.filter((item) => !item.result.startsWith("OK current"));
+  if (visible.length === 0) {
+    return "";
+  }
+
   const color = options.color ?? shouldColor();
   const headers = ["Repo", "Branch", "Upstream", "Result"];
-  const columnWidths = widths(results);
+  const columnWidths = widths(visible);
   const lines = [
     style(headers.map((header, index) => fit(header, columnWidths[index] ?? header.length)).join("  "), "bold", color),
     style(columnWidths.map((width) => "-".repeat(width)).join("  "), "dim", color)
   ];
 
-  for (const item of results) {
+  for (const item of visible) {
     const row = [item.repo.label, item.branch, item.upstream, item.result];
     const cells = row.map((cell, index) => {
       const fitted = fit(cell, columnWidths[index] ?? cell.length);
